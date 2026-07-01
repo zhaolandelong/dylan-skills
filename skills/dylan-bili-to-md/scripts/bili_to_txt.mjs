@@ -22,7 +22,7 @@ import {
 import { transcribeAudioWithOpenAICompatible } from "./asr.mjs";
 import { resolveAsrOptions } from "./audio_to_md.mjs";
 import { downloadBilibiliAudio } from "./bili_download_audio.mjs";
-import { fetchJson, readJsonFile, resolveFinalUrl, writeTextFile } from "./io.mjs";
+import { fetchJson, readJsonFile, resolveFinalUrl, resolveTextOutputTarget, writeTextFile } from "./io.mjs";
 
 export async function main(argv = process.argv.slice(2)) {
   const { values, positionals } = parseArgs({
@@ -130,7 +130,7 @@ export async function main(argv = process.argv.slice(2)) {
     asrOptions,
     preferAsr: values["prefer-asr"],
   });
-  writeResult(result.path, result.bvid, result.cid, result.lang, result.source);
+  writeResult(result.path, result.bvid, result.cid, result.lang, result.source, result.skipped === true);
 }
 
 function isMainModule() {
@@ -212,9 +212,9 @@ function log(message) {
   process.stderr.write(`[bili-to-md] ${message}\n`);
 }
 
-function writeResult(outputPath, bvid, cid, lang, source) {
+function writeResult(outputPath, bvid, cid, lang, source, skipped = false) {
   process.stdout.write(
-    `${JSON.stringify({ path: outputPath, bvid, cid, lang, source })}\n`,
+    `${JSON.stringify({ path: outputPath, bvid, cid, lang, source, ...(skipped ? { skipped: true } : {}) })}\n`,
   );
 }
 
@@ -266,6 +266,8 @@ export async function processBilibiliVideoUrl({
   });
 
   const picked = pickPreferredSubtitle(subtitleState.subtitles);
+  const asrFilename = buildOutputFilename({ title, p, lang: "asr" });
+  const asrOutputTarget = await resolveTextOutputTarget({ outDir, filename: asrFilename });
   const contentMode = pickBiliContentMode({
     pickedSubtitle: picked,
     asrBaseUrl: asrOptions.baseUrl,
@@ -273,6 +275,19 @@ export async function processBilibiliVideoUrl({
   });
 
   if (contentMode === "subtitle") {
+    const filename = buildOutputFilename({ title, p, lang: picked.lang });
+    const outputTarget = await resolveTextOutputTarget({ outDir, filename });
+    if (outputTarget.exists) {
+      log(`命中同名输出，跳过字幕下载: ${outputTarget.path}`);
+      return {
+        path: outputTarget.path,
+        bvid: bvid || String(aid),
+        cid,
+        lang: picked.lang,
+        source: picked.source,
+        skipped: true,
+      };
+    }
     log(`下载字幕: ${picked.lang} (${picked.source})...`);
     const subtitleJson = await fetchJson(picked.url, {
       headers: cookie ? { cookie } : {},
@@ -289,9 +304,20 @@ export async function processBilibiliVideoUrl({
       fetchedAt,
       contentMarkdown: text,
     });
-    const filename = buildOutputFilename({ title, p, lang: picked.lang });
     const outputPath = await writeTextFile({ outDir, filename, text: markdown });
     return { path: outputPath, bvid: bvid || String(aid), cid, lang: picked.lang, source: picked.source };
+  }
+
+  if (asrOutputTarget.exists) {
+    log(`命中同名输出，跳过后续处理: ${asrOutputTarget.path}`);
+    return {
+      path: asrOutputTarget.path,
+      bvid: bvid || String(aid),
+      cid,
+      lang: "asr",
+      source: "asr",
+      skipped: true,
+    };
   }
 
   if (contentMode === "asr") {
@@ -300,11 +326,11 @@ export async function processBilibiliVideoUrl({
       title,
       bvid: bvid || String(aid),
       cid,
-      p,
       cookie,
       outDir,
       fetchedAt,
       asrOptions,
+      filename: asrFilename,
     });
     return { ...output, bvid: bvid || String(aid), cid, source: "asr" };
   }
@@ -368,9 +394,6 @@ export async function processBilibiliCheeseUrl({
 }) {
   if (!cookie) {
     throw new Error("课程下载需要登录态，请通过 --cookie 或 config.json.cookie 提供 Cookie");
-  }
-  if (!String(asrOptions?.baseUrl || "").trim()) {
-    throw new Error("课程默认无字幕，需要配置 ASR：请通过 --base-url/--api-key/--model 或 config.json.asr 提供转写服务");
   }
 
   const normalizedUrl = inputUrl;
@@ -523,6 +546,25 @@ async function processBilibiliCheeseEpisode({
   const epTitle = String(episode?.title || "").trim() || `ep${epId}`;
   const title = `${courseTitle} - ${index ? `${index} - ` : ""}${epTitle}`.trim();
   const sourceUrl = `https://www.bilibili.com/cheese/play/ep${epId}`;
+  const filename = buildOutputFilename({ title, p: 1, lang: "asr" });
+  const outputTarget = await resolveTextOutputTarget({ outDir, filename });
+  if (outputTarget.exists) {
+    log(`命中同名输出，跳过课程音频下载与 ASR: ${outputTarget.path}`);
+    return {
+      path: outputTarget.path,
+      epId,
+      aid,
+      cid,
+      lang: "asr",
+      source: "asr",
+      title,
+      videoUrl: sourceUrl,
+      skipped: true,
+    };
+  }
+  if (!String(asrOptions?.baseUrl || "").trim()) {
+    throw new Error("课程默认无字幕，需要配置 ASR：请通过 --base-url/--api-key/--model 或 config.json.asr 提供转写服务");
+  }
 
   const output = await transcribeFromAudioFallback({
     inputUrl: sourceUrl,
@@ -534,6 +576,7 @@ async function processBilibiliCheeseEpisode({
     outDir,
     fetchedAt,
     asrOptions,
+    filename,
     extraFields: {
       course_season_id: courseSeasonId,
       course_title: courseTitle,
@@ -599,13 +642,16 @@ async function transcribeFromAudioFallback({
   title,
   bvid,
   cid,
-  p,
   cookie,
   outDir,
   fetchedAt,
   asrOptions,
+  filename,
   extraFields = {},
 }) {
+  if (!String(asrOptions?.baseUrl || "").trim()) {
+    throw new Error("缺少 ASR 服务地址：请通过 --base-url 或 config.json.asr.baseUrl 提供");
+  }
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "dylan-bili-asr-"));
   try {
     log("未命中可用字幕，回退到音频下载 + ASR...");
@@ -623,6 +669,7 @@ async function transcribeFromAudioFallback({
       language: asrOptions.language,
       prompt: asrOptions.prompt,
       timeoutMs: asrOptions.timeoutMs,
+      logger: (message) => log(`asr: ${message}`),
     });
     const lang = String(asrResult.language || asrOptions.language || "asr").trim() || "asr";
     const markdown = buildMarkdownDoc({
@@ -639,7 +686,6 @@ async function transcribeFromAudioFallback({
         audio_stream_id: audioResult.audioId,
       },
     });
-    const filename = buildOutputFilename({ title, p, lang: "asr" });
     const outputPath = await writeTextFile({ outDir, filename, text: markdown });
     return { path: outputPath, bvid, cid, lang };
   } finally {

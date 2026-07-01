@@ -139,3 +139,25 @@ node skills/dylan-bili-to-md/scripts/audio_to_md.mjs "/path/to/audio.m4a"
 - 无字幕时可通过 `--base-url`、`--api-key`、`--model` 接入 OpenAI 兼容 ASR
 - 可通过 `--prefer-asr` 强制走音频下载 + ASR 链路
 - 音频下载与 `.m4s` 转换依赖系统已安装 `ffmpeg`
+- ASR 上传前会先压缩音频；若仍超过 20MB，会自动切片上传并合并结果
+- 若输出目录里已存在同名目标文件，会直接跳过并复用现有结果
+- 若还需要对逐字稿做补标点、分段、纠错，请改用 `dylan-transcript-polish-md`
+
+### dylan-transcript-polish-md
+
+处理已经生成的字幕 / ASR 逐字稿 Markdown，负责补标点、按语义分段、修正少量明显识别错误。
+
+适用场景：
+
+- 二次整理 `dylan-bili-to-md` 产出的逐字稿 Markdown
+- 整理其他来源的字幕 / ASR Markdown
+- 按用户要求直接覆盖原文件，或另存副本
+- 批量处理某个目录下的 Markdown，并输出到另一目录
+
+补充说明：
+
+- 默认直接覆盖原文件，不额外生成副本
+- 保留 YAML frontmatter 和已有 Markdown 结构，只整理正文
+- 目录模式下可保留相对目录结构输出到另一目录
+- 每处理一个文档都应清空上下文，或新起一个 subagent 再处理下一篇
+- 成功处理后应写入已处理标记；后续默认跳过已打标文件，除非用户明确要求重跑

@@ -130,6 +130,15 @@ export async function ensureDir(dirPath) {
   await fs.mkdir(dirPath, { recursive: true });
 }
 
+export async function resolveTextOutputTarget({ outDir, filename }) {
+  const outputPath = path.join(outDir, filename);
+  const stat = await fs.stat(outputPath).catch(() => null);
+  return {
+    path: outputPath,
+    exists: Boolean(stat),
+  };
+}
+
 export async function writeTextFile({ outDir, filename, text }) {
   await ensureDir(outDir);
   const outputPath = path.join(outDir, filename);

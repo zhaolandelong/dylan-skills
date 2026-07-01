@@ -6,8 +6,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { transcribeAudioWithOpenAICompatible } from './asr.mjs';
 import { buildAudioOutputFilename, buildMarkdownDoc, filenameBaseFromTitle, pickOutDir } from './core.mjs';
-import { readJsonFile, writeTextFile } from './io.mjs';
-import { isSupportedMediaFile, prepareMediaInput } from './media.mjs';
+import { readJsonFile, resolveTextOutputTarget, writeTextFile } from './io.mjs';
+import { isSupportedMediaFile } from './media.mjs';
+
+function log(message) {
+  process.stderr.write(`[audio-to-md] ${message}\n`);
+}
 
 export function resolveAudioTitle({ cliTitle, inputPath }) {
   const raw = String(cliTitle || '').trim();
@@ -72,53 +76,61 @@ export async function main(argv = process.argv.slice(2)) {
     throw new Error('缺少输出目录：请传 --out 或在 config.json 中设置 outDir');
   }
 
+  const title = resolveAudioTitle({ cliTitle: values.title, inputPath });
+  const transcribedAt = new Date().toISOString();
+  const filename = buildAudioOutputFilename({ title: filenameBaseFromTitle(title) });
+  const outputTarget = await resolveTextOutputTarget({ outDir, filename });
+  if (outputTarget.exists) {
+    log(`命中同名输出，跳过转写: ${outputTarget.path}`);
+    process.stdout.write(
+      `${JSON.stringify({
+        path: outputTarget.path,
+        input: inputPath,
+        mode: 'asr',
+        skipped: true,
+      })}\n`
+    );
+    return;
+  }
+
   const asrOptions = resolveAsrOptions({ cliValues: values, configAsr: config?.asr });
   if (!asrOptions.baseUrl) {
     throw new Error('缺少 ASR 服务地址：请传 --base-url 或在 config.json.asr.baseUrl 中设置');
   }
 
-  const title = resolveAudioTitle({ cliTitle: values.title, inputPath });
-  const transcribedAt = new Date().toISOString();
+  const result = await transcribeAudioWithOpenAICompatible({
+    filePath: inputPath,
+    baseUrl: asrOptions.baseUrl,
+    apiKey: asrOptions.apiKey,
+    model: asrOptions.model,
+    language: asrOptions.language,
+    prompt: asrOptions.prompt,
+    timeoutMs: asrOptions.timeoutMs,
+    logger: log,
+  });
 
-  let prepared;
-  try {
-    prepared = await prepareMediaInput({ inputPath });
-    const result = await transcribeAudioWithOpenAICompatible({
-      filePath: prepared.filePath,
-      baseUrl: asrOptions.baseUrl,
-      apiKey: asrOptions.apiKey,
-      model: asrOptions.model,
-      language: asrOptions.language,
-      prompt: asrOptions.prompt,
-      timeoutMs: asrOptions.timeoutMs,
-    });
+  const markdown = buildMarkdownDoc({
+    title,
+    contentMarkdown: result.text,
+    extraFields: {
+      source_file: inputPath,
+      source_type: 'audio',
+      transcribed_at: transcribedAt,
+      asr_backend: result.backend,
+      asr_model: result.model,
+    },
+  });
 
-    const markdown = buildMarkdownDoc({
-      title,
-      contentMarkdown: result.text,
-      extraFields: {
-        source_file: inputPath,
-        source_type: 'audio',
-        transcribed_at: transcribedAt,
-        asr_backend: result.backend,
-        asr_model: result.model,
-      },
-    });
-
-    const filename = buildAudioOutputFilename({ title: filenameBaseFromTitle(title) });
-    const outputPath = await writeTextFile({ outDir, filename, text: markdown });
-    process.stdout.write(
-      `${JSON.stringify({
-        path: outputPath,
-        input: inputPath,
-        mode: 'asr',
-        backend: result.backend,
-        model: result.model,
-      })}\n`
-    );
-  } finally {
-    await prepared?.cleanup?.();
-  }
+  const outputPath = await writeTextFile({ outDir, filename, text: markdown });
+  process.stdout.write(
+    `${JSON.stringify({
+      path: outputPath,
+      input: inputPath,
+      mode: 'asr',
+      backend: result.backend,
+      model: result.model,
+    })}\n`
+  );
 }
 
 function isMainModule() {
