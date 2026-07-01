@@ -1,0 +1,8 @@
+{
+  "claudePath": "claude",
+  "effort": "medium",
+  "recursive": false,
+  "force": false,
+  "onConflict": "skip",
+  "outDir": ""
+}

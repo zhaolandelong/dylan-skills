@@ -156,8 +156,28 @@ node skills/dylan-bili-to-md/scripts/audio_to_md.mjs "/path/to/audio.m4a"
 
 补充说明：
 
+- 通过 `claude --print` 顺序逐篇处理，每篇文档都是独立的一次模型调用
 - 默认直接覆盖原文件，不额外生成副本
 - 保留 YAML frontmatter 和已有 Markdown 结构，只整理正文
 - 目录模式下可保留相对目录结构输出到另一目录
-- 每处理一个文档都应清空上下文，或新起一个 subagent 再处理下一篇
+- 支持 `--recursive`、`--force`、`--out`、`--on-conflict skip|overwrite`
+- 可通过 `config.example.json` 配置 `claudePath`、`effort` 等默认值
 - 成功处理后应写入已处理标记；后续默认跳过已打标文件，除非用户明确要求重跑
+
+常用命令：
+
+```bash
+node skills/dylan-transcript-polish-md/scripts/transcript_polish_md.mjs "/path/to/file.md"
+```
+
+```bash
+node skills/dylan-transcript-polish-md/scripts/transcript_polish_md.mjs "/path/to/dir"
+```
+
+```bash
+node skills/dylan-transcript-polish-md/scripts/transcript_polish_md.mjs "/path/to/dir" --recursive --force
+```
+
+```bash
+node skills/dylan-transcript-polish-md/scripts/transcript_polish_md.mjs "/path/to/dir" --out "/abs/path/to/out-dir" --on-conflict overwrite
+```

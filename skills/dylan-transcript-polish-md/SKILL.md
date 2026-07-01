@@ -47,21 +47,6 @@ description: 当用户提供字幕或 ASR 逐字稿 Markdown，并希望补标�
 - 默认行为：命中标记即跳过
 - 只有当用户明确提出“重新整理”“强制重跑”“忽略已处理标记”“覆盖处理过的文件”等要求时，才允许忽略标记继续处理
 
-## 处理目标
-
-- 补标点：以 `，。！？；：` 为主，避免全篇无标点或标点过密
-- 分段：按语义自然分段，段落之间空一行，不要每句一行
-- 纠错：只修“显然错”的错别字、同音字、名词误识别，尽量不改原意
-
-## 处理规则
-
-- 不要写代码处理，直接编辑 Markdown 内容
-- 若文件以 YAML frontmatter 开头（`---` ... `---`），必须原样保留；只处理正文
-- 保留已有 Markdown 结构（标题、列表、代码块、链接、图片、URL）；仅对纯文本段落做断句、分段与纠错
-- 关键保护：数字、日期、金额、单位、公式、代码、URL、邮箱 不要随意改动
-- 若正文本身已经可读、标点和段落基本正常，只做最小必要修正；不要过度改写
-- 不扩写、不总结、不补事实，不新增标题、目录、免责声明、说明文字
-
 ## 执行协议
 
 1. 先判断输入模式：
@@ -87,6 +72,12 @@ description: 当用户提供字幕或 ASR 逐字稿 Markdown，并希望补标�
    - 单文件：返回最终文件路径
    - 目录模式：返回处理总数、成功数、跳过数、失败数，以及必要的文件列表
 
+实现说明：
+
+- 具体的润色提示词由 `scripts/core.mjs` 中的 `buildPolishPrompt()` 维护
+- `SKILL.md` 只声明能力边界、调用方式、输入输出和执行协议，避免与脚本内提示词重复维护
+- 若后续要调整“补标点 / 分段 / 纠错”的细节规则，应优先修改 `buildPolishPrompt()`，再视需要同步更新这里的高层描述
+
 ## 输出要求
 
 - 默认只保留一个整理后的最终 `.md` 文件
@@ -98,3 +89,38 @@ description: 当用户提供字幕或 ASR 逐字稿 Markdown，并希望补标�
   - `skipped`
   - `failed`
   - 必要时附 `items` 或失败明细
+
+## 调用
+
+本 skill 已提供可直接复用的脚本：
+
+```bash
+node skills/dylan-transcript-polish-md/scripts/transcript_polish_md.mjs "/abs/path/to/file.md"
+```
+
+```bash
+node skills/dylan-transcript-polish-md/scripts/transcript_polish_md.mjs "/abs/path/to/dir"
+```
+
+```bash
+node skills/dylan-transcript-polish-md/scripts/transcript_polish_md.mjs "/abs/path/to/dir" --recursive --force
+```
+
+```bash
+node skills/dylan-transcript-polish-md/scripts/transcript_polish_md.mjs "/abs/path/to/dir" --out "/abs/path/to/out-dir" --on-conflict overwrite
+```
+
+参数说明：
+
+- `--recursive`：目录模式下递归处理子目录
+- `--force`：忽略已处理标记，强制重跑
+- `--out <dir>`：输出到另一目录；会保留相对路径结构
+- `--on-conflict skip|overwrite`：仅在 `--out` 模式下生效；默认 `skip`
+- `--claude-path <path>`：指定 `claude` CLI 路径；默认 `claude`
+- `--effort low|medium|high|xhigh|max`：控制 `claude --print` 的 effort；默认 `medium`
+
+补充说明：
+
+- 脚本底层通过 `claude --print` 顺序逐篇处理 Markdown
+- 每篇文档都是独立的一次模型调用，符合本 skill 的“单文档独立处理”约束
+- 若需要默认参数，可复制 `config.example.json` 为 `config.json` 后自行配置
