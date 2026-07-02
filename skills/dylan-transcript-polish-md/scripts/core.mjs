@@ -243,6 +243,38 @@ export async function processMarkdownFile({
   };
 }
 
+/**
+ * Read only the first N bytes of a file — avoids reading the entire file
+ * just for marker detection.
+ */
+export async function readFileHeader(filePath, maxBytes = 512) {
+  try {
+    const fd = await fs.open(filePath, 'r');
+    try {
+      const buf = Buffer.alloc(maxBytes);
+      const { bytesRead } = await fd.read(buf, 0, maxBytes, 0);
+      return buf.toString('utf8', 0, bytesRead);
+    } finally {
+      await fd.close();
+    }
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * From a list of file paths, return only the ones that do NOT have the
+ * polished marker. Reads just the header (first 512 bytes) of each file.
+ */
+export async function filterPolishedFiles(filePaths) {
+  const result = [];
+  for (const fp of filePaths) {
+    const header = await readFileHeader(fp);
+    if (!hasPolishedMarker(header)) result.push(fp);
+  }
+  return result;
+}
+
 export async function processMarkdownInput({
   inputPath,
   outputDir = '',
@@ -261,12 +293,32 @@ export async function processMarkdownInput({
     outputDir ? 'skip' : 'overwrite'
   );
 
+  // Pre-filter: read just the first 512 bytes per file to detect the polished
+  // marker, instead of reading the full file later only to skip it.
+  const filesToProcess = force ? files : await filterPolishedFiles(files);
+  const polishedSet = new Set(filesToProcess);
+  const alreadyPolishedFiles = files.filter(f => !polishedSet.has(f));
+
   const items = [];
   let processed = 0;
-  let skipped = 0;
+  let skipped = alreadyPolishedFiles.length;
   let failed = 0;
 
-  for (const sourcePath of files) {
+  // Record pre-filtered skips so the result includes them
+  for (const sourcePath of alreadyPolishedFiles) {
+    items.push({
+      status: 'skipped',
+      reason: 'already_polished',
+      sourcePath,
+      path: resolveOutputPath({
+        sourcePath,
+        inputRoot,
+        outputDir: outputDir ? path.resolve(outputDir) : '',
+      }),
+    });
+  }
+
+  for (const sourcePath of filesToProcess) {
     const targetPath = resolveOutputPath({
       sourcePath,
       inputRoot,
@@ -277,7 +329,7 @@ export async function processMarkdownInput({
       const result = await processMarkdownFile({
         sourcePath,
         targetPath,
-        force,
+        force: true, // already verified no marker in pre-filter
         onConflict: effectiveOnConflict,
         processor,
         processorOptions,
