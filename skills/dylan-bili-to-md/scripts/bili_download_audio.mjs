@@ -192,7 +192,6 @@ function buildPugvPlayurlApiUrlDash({ aid, epId, cid, qn = 32 }) {
   u.searchParams.set('fnval', '16');
   u.searchParams.set('fourk', '0');
   u.searchParams.set('from_client', 'BROWSER');
-  u.searchParams.set('drm_tech_type', '2');
   return u.toString();
 }
 

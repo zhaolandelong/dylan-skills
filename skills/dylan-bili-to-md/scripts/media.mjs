@@ -12,7 +12,7 @@ const SUPPORTED_MEDIA_EXTENSIONS = new Set([
   '.webm',
 ]);
 
-export const ASR_MAX_CHUNK_BYTES = 20 * 1024 * 1024;
+export const ASR_MAX_CHUNK_BYTES = 50 * 1024 * 1024;
 export const ASR_TARGET_SAMPLE_RATE = 16000;
 export const ASR_TARGET_CHANNELS = 1;
 export const ASR_TARGET_BITRATE_KBPS = 24;
@@ -144,9 +144,7 @@ export async function convertMediaToM4a({ inputPath, outputPath }) {
     inputPath,
     '-vn',
     '-c:a',
-    'aac',
-    '-b:a',
-    '128k',
+    'copy',
     outputPath,
   ], '转 m4a');
 }

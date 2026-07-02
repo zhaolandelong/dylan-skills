@@ -6,7 +6,7 @@ export const POLISHED_COMMENT = '<!-- transcript_polished: true; by: dylan-trans
 export const POLISHED_BY = 'dylan-transcript-polish-md';
 const POLISH_RULES = [
   '1. 只做最小必要修正：补标点、按语义分段、修正少量明显的错别字 / 同音字 / 名词误识别。',
-  '2. 段落之间空一行，不要每句一行；若正文已经可读，只做极少量修正，不要过度改写。',
+  '2. 段落之间空一行，不要每句一行；若正文已经可读，去掉不必要的语气词，只做极少量修正，不要过度改写。',
   '3. 保留已有 Markdown 结构：标题、列表、代码块、链接、图片、引用、URL 都要保留；仅整理其中的逐字稿正文。',
   '4. 不扩写、不总结、不新增标题、目录、免责声明、说明文字，也不要删除原有信息。',
   '5. 数字、日期、金额、单位、公式、代码、URL、邮箱不要随意改动。',
