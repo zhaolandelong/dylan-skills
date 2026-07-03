@@ -22,7 +22,13 @@ import {
 import { transcribeAudioWithOpenAICompatible } from "./asr.mjs";
 import { resolveAsrOptions } from "./audio_to_md.mjs";
 import { downloadBilibiliAudio } from "./bili_download_audio.mjs";
-import { fetchJson, readJsonFile, resolveFinalUrl, resolveTextOutputTarget, writeTextFile } from "./io.mjs";
+import {
+  fetchJson,
+  readJsonFile,
+  resolveFinalUrl,
+  resolveTextOutputTarget,
+  writeTextFile,
+} from "./io.mjs";
 
 export async function main(argv = process.argv.slice(2)) {
   const { values, positionals } = parseArgs({
@@ -51,7 +57,7 @@ export async function main(argv = process.argv.slice(2)) {
   const isCheeseUrl = isProbablyBilibiliCheeseUrl(inputUrl);
   if (!isVideoUrl && !isCollectionUrl && !isCheeseUrl) {
     throw new Error(
-      "URL 不是支持的 B 站链接（支持 bilibili.com/video/BV...、b23.tv/...、space.bilibili.com/.../lists/...、bilibili.com/cheese/play/ep... 或 /ss...）"
+      "URL 不是支持的 B 站链接（支持 bilibili.com/video/BV...、b23.tv/...、space.bilibili.com/.../lists/...、bilibili.com/cheese/play/ep... 或 /ss...）",
     );
   }
 
@@ -77,7 +83,10 @@ export async function main(argv = process.argv.slice(2)) {
   const cookie = values.cookie || config?.cookie || "";
   if (cookie) log("Cookie: 已提供");
   const fetchedAt = new Date().toISOString();
-  const asrOptions = resolveAsrOptions({ cliValues: values, configAsr: config?.asr });
+  const asrOptions = resolveAsrOptions({
+    cliValues: values,
+    configAsr: config?.asr,
+  });
 
   if (isCollectionUrl) {
     const results = await processBilibiliCollectionUrl({
@@ -95,7 +104,7 @@ export async function main(argv = process.argv.slice(2)) {
         failedCount: results.failed.length,
         items: results.items,
         failed: results.failed,
-      })}\n`
+      })}\n`,
     );
     return;
   }
@@ -117,7 +126,7 @@ export async function main(argv = process.argv.slice(2)) {
         failedCount: results.failed.length,
         items: results.items,
         failed: results.failed,
-      })}\n`
+      })}\n`,
     );
     return;
   }
@@ -130,7 +139,14 @@ export async function main(argv = process.argv.slice(2)) {
     asrOptions,
     preferAsr: values["prefer-asr"],
   });
-  writeResult(result.path, result.bvid, result.cid, result.lang, result.source, result.skipped === true);
+  writeResult(
+    result.path,
+    result.bvid,
+    result.cid,
+    result.lang,
+    result.source,
+    result.skipped === true,
+  );
 }
 
 function isMainModule() {
@@ -149,7 +165,9 @@ if (isMainModule()) {
 async function normalizeUrl(url, cookie) {
   const u = new URL(url);
   if (u.hostname !== "b23.tv") return url;
-  const finalUrl = await resolveFinalUrl(url, { headers: cookie ? { cookie } : {} });
+  const finalUrl = await resolveFinalUrl(url, {
+    headers: cookie ? { cookie } : {},
+  });
   return finalUrl;
 }
 
@@ -158,7 +176,8 @@ async function normalizeCollectionUrl(url) {
 }
 
 function buildViewApiUrl({ bvid, aid }) {
-  if (bvid) return `https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`;
+  if (bvid)
+    return `https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`;
   return `https://api.bilibili.com/x/web-interface/view?aid=${encodeURIComponent(String(aid))}`;
 }
 
@@ -173,8 +192,15 @@ function buildPugvSeasonApiUrl({ epId, seasonId }) {
   return u.toString();
 }
 
-export function buildSeasonArchivesApiUrl({ mid, seasonId, pageNum, pageSize }) {
-  const u = new URL("https://api.bilibili.com/x/polymer/web-space/seasons_archives_list");
+export function buildSeasonArchivesApiUrl({
+  mid,
+  seasonId,
+  pageNum,
+  pageSize,
+}) {
+  const u = new URL(
+    "https://api.bilibili.com/x/polymer/web-space/seasons_archives_list",
+  );
   u.searchParams.set("mid", String(mid));
   u.searchParams.set("season_id", String(seasonId));
   u.searchParams.set("sort_reverse", "false");
@@ -200,8 +226,8 @@ function buildPlayerWbiApiUrl({ aid, cid, imgKey, subKey }) {
     {
       aid: String(aid),
       cid: String(cid),
-      isGaiaAvoided: 'false',
-      web_location: '1315873',
+      isGaiaAvoided: "false",
+      web_location: "1315873",
     },
     { imgKey, subKey },
   );
@@ -267,7 +293,10 @@ export async function processBilibiliVideoUrl({
 
   const picked = pickPreferredSubtitle(subtitleState.subtitles);
   const asrFilename = buildOutputFilename({ title, p, lang: "asr" });
-  const asrOutputTarget = await resolveTextOutputTarget({ outDir, filename: asrFilename });
+  const asrOutputTarget = await resolveTextOutputTarget({
+    outDir,
+    filename: asrFilename,
+  });
   const contentMode = pickBiliContentMode({
     pickedSubtitle: picked,
     asrBaseUrl: asrOptions.baseUrl,
@@ -304,8 +333,18 @@ export async function processBilibiliVideoUrl({
       fetchedAt,
       contentMarkdown: text,
     });
-    const outputPath = await writeTextFile({ outDir, filename, text: markdown });
-    return { path: outputPath, bvid: bvid || String(aid), cid, lang: picked.lang, source: picked.source };
+    const outputPath = await writeTextFile({
+      outDir,
+      filename,
+      text: markdown,
+    });
+    return {
+      path: outputPath,
+      bvid: bvid || String(aid),
+      cid,
+      lang: picked.lang,
+      source: picked.source,
+    };
   }
 
   if (asrOutputTarget.exists) {
@@ -352,7 +391,11 @@ export async function processBilibiliCollectionUrl({
     throw new Error("未能从合集链接解析出 mid/season_id");
   }
 
-  const archives = await fetchBilibiliCollectionArchives({ mid, seasonId, cookie });
+  const archives = await fetchBilibiliCollectionArchives({
+    mid,
+    seasonId,
+    cookie,
+  });
   if (!archives.length) {
     throw new Error("合集下未找到视频");
   }
@@ -393,7 +436,9 @@ export async function processBilibiliCheeseUrl({
   preferAsr = false,
 }) {
   if (!cookie) {
-    throw new Error("课程下载需要登录态，请通过 --cookie 或 config.json.cookie 提供 Cookie");
+    throw new Error(
+      "课程下载需要登录态，请通过 --cookie 或 config.json.cookie 提供 Cookie",
+    );
   }
 
   const normalizedUrl = inputUrl;
@@ -410,10 +455,15 @@ export async function processBilibiliCheeseUrl({
     throw new Error(`获取课程信息失败: ${safeJson(season)}`);
   }
 
-  const courseTitle = String(season.data?.title || "").trim() || "bilibili-cheese";
+  const courseTitle =
+    String(season.data?.title || "").trim() || "bilibili-cheese";
   const courseSeasonId = Number(season.data?.season_id || seasonId) || null;
-  const allEpisodes = Array.isArray(season.data?.episodes) ? season.data.episodes : [];
-  const episodes = epId ? allEpisodes.filter((e) => Number(e?.id) === Number(epId)) : allEpisodes;
+  const allEpisodes = Array.isArray(season.data?.episodes)
+    ? season.data.episodes
+    : [];
+  const episodes = epId
+    ? allEpisodes.filter((e) => Number(e?.id) === Number(epId))
+    : allEpisodes;
   if (!episodes.length) {
     throw new Error("课程下未找到分集");
   }
@@ -426,8 +476,12 @@ export async function processBilibiliCheeseUrl({
     const cid = Number(episode?.cid);
     const epIndex = episode?.index ?? null;
     const epTitle = String(episode?.title || "").trim();
-    const episodeUrl = epNum ? `https://www.bilibili.com/cheese/play/ep${epNum}` : normalizedUrl;
-    const label = epTitle ? `${epIndex ? `${epIndex} ` : ""}${epTitle}` : `${epIndex || ""}`.trim();
+    const episodeUrl = epNum
+      ? `https://www.bilibili.com/cheese/play/ep${epNum}`
+      : normalizedUrl;
+    const label = epTitle
+      ? `${epIndex ? `${epIndex} ` : ""}${epTitle}`
+      : `${epIndex || ""}`.trim();
     log(`处理课程分集: ${epNum || "?"} ${label ? `(${label})` : ""}`);
 
     if (!epNum || !aid || !cid) {
@@ -483,7 +537,9 @@ async function fetchBilibiliCollectionArchives({ mid, seasonId, cookie }) {
     if (result?.code !== 0 || !result?.data) {
       throw new Error(`获取合集列表失败: ${safeJson(result)}`);
     }
-    const pageItems = Array.isArray(result.data.archives) ? result.data.archives : [];
+    const pageItems = Array.isArray(result.data.archives)
+      ? result.data.archives
+      : [];
     items.push(...pageItems);
     total = Number(result.data?.page?.total || pageItems.length || 0);
     if (!pageItems.length) break;
@@ -496,38 +552,12 @@ async function getSubtitles({ aid, bvid, cid, cookie }) {
   const wbi = await tryFetchWbiSubtitles({ aid, cid, cookie });
   if (wbi.subtitles.length) return wbi;
 
-  log("回退到 x/player/v2...");
-  const player = await fetchJson(buildPlayerApiUrl({ bvid, aid, cid }), {
-    headers: cookie ? { cookie } : {},
-  });
-
-  if (player?.code !== 0 || !player?.data) {
-    throw new Error(`获取字幕列表失败: ${safeJson(player)}`);
-  }
-
-  const subtitles = player.data?.subtitle?.subtitles || [];
-  const needLoginSubtitle = Boolean(player.data?.need_login_subtitle);
-
-  if (!subtitles.length) {
-    if (wbi.error) {
-      log(`wbi 接口失败: ${wbi.error}`);
-    }
-    if (needLoginSubtitle && !cookie) {
-      return {
-        subtitles: [],
-        needLoginSubtitle,
-        reason: "该视频字幕需要登录态，请通过 --cookie 或 config.json.cookie 提供 Cookie；若已配置 ASR，也可自动走音频转写",
-      };
-    }
-    return {
-      subtitles: [],
-      needLoginSubtitle,
-      reason:
-        "未找到可用字幕（可能无字幕，或 Cookie 失效/权限不足）。当前可自动走音频下载 + ASR 转写；若未配置 ASR，可先手动下载音频，再用 dylan-bili-audio-to-md 转写",
-    };
-  }
-
-  return { subtitles, needLoginSubtitle, reason: "" };
+  return {
+    subtitles: [],
+    needLoginSubtitle: false,
+    reason:
+      "未找到可用字幕（可能无字幕，或 Cookie 失效/权限不足）。当前可自动走音频下载 + ASR 转写；若未配置 ASR，可先手动下载音频，再用 dylan-bili-audio-to-md 转写",
+  };
 }
 
 async function processBilibiliCheeseEpisode({
@@ -544,7 +574,8 @@ async function processBilibiliCheeseEpisode({
   const cid = Number(episode?.cid);
   const index = String(episode?.index ?? "").trim();
   const epTitle = String(episode?.title || "").trim() || `ep${epId}`;
-  const title = `${courseTitle} - ${index ? `${index} - ` : ""}${epTitle}`.trim();
+  const title =
+    `${courseTitle} - ${index ? `${index} - ` : ""}${epTitle}`.trim();
   const sourceUrl = `https://www.bilibili.com/cheese/play/ep${epId}`;
   const filename = buildOutputFilename({ title, p: 1, lang: "asr" });
   const outputTarget = await resolveTextOutputTarget({ outDir, filename });
@@ -563,7 +594,9 @@ async function processBilibiliCheeseEpisode({
     };
   }
   if (!String(asrOptions?.baseUrl || "").trim()) {
-    throw new Error("课程默认无字幕，需要配置 ASR：请通过 --base-url/--api-key/--model 或 config.json.asr 提供转写服务");
+    throw new Error(
+      "课程默认无字幕，需要配置 ASR：请通过 --base-url/--api-key/--model 或 config.json.asr 提供转写服务",
+    );
   }
 
   const output = await transcribeFromAudioFallback({
@@ -606,15 +639,26 @@ async function tryFetchWbiSubtitles({ aid, cid, cookie }) {
     });
     const keys = extractWbiKeys(nav?.data);
     if (!keys) {
-      return { subtitles: [], needLoginSubtitle: false, error: "nav 缺少 wbi keys" };
+      return {
+        subtitles: [],
+        needLoginSubtitle: false,
+        error: "nav 缺少 wbi keys",
+      };
     }
 
-    const player = await fetchJson(buildPlayerWbiApiUrl({ aid, cid, ...keys }), {
-      headers: cookie ? { cookie } : {},
-    });
+    const player = await fetchJson(
+      buildPlayerWbiApiUrl({ aid, cid, ...keys }),
+      {
+        headers: cookie ? { cookie } : {},
+      },
+    );
 
     if (player?.code !== 0 || !player?.data) {
-      return { subtitles: [], needLoginSubtitle: false, error: safeJson(player) };
+      return {
+        subtitles: [],
+        needLoginSubtitle: false,
+        error: safeJson(player),
+      };
     }
 
     return {
@@ -631,7 +675,11 @@ async function tryFetchWbiSubtitles({ aid, cid, cookie }) {
   }
 }
 
-export function pickBiliContentMode({ pickedSubtitle, asrBaseUrl, preferAsr = false }) {
+export function pickBiliContentMode({
+  pickedSubtitle,
+  asrBaseUrl,
+  preferAsr = false,
+}) {
   if (preferAsr && String(asrBaseUrl || "").trim()) return "asr";
   if (pickedSubtitle?.url) return "subtitle";
   return String(asrBaseUrl || "").trim() ? "asr" : "none";
@@ -650,7 +698,9 @@ async function transcribeFromAudioFallback({
   extraFields = {},
 }) {
   if (!String(asrOptions?.baseUrl || "").trim()) {
-    throw new Error("缺少 ASR 服务地址：请通过 --base-url 或 config.json.asr.baseUrl 提供");
+    throw new Error(
+      "缺少 ASR 服务地址：请通过 --base-url 或 config.json.asr.baseUrl 提供",
+    );
   }
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "dylan-bili-asr-"));
   try {
@@ -671,7 +721,9 @@ async function transcribeFromAudioFallback({
       timeoutMs: asrOptions.timeoutMs,
       logger: (message) => log(`asr: ${message}`),
     });
-    const lang = String(asrResult.language || asrOptions.language || "asr").trim() || "asr";
+    const lang =
+      String(asrResult.language || asrOptions.language || "asr").trim() ||
+      "asr";
     const markdown = buildMarkdownDoc({
       title,
       sourceUrl: inputUrl,
@@ -686,7 +738,11 @@ async function transcribeFromAudioFallback({
         audio_stream_id: audioResult.audioId,
       },
     });
-    const outputPath = await writeTextFile({ outDir, filename, text: markdown });
+    const outputPath = await writeTextFile({
+      outDir,
+      filename,
+      text: markdown,
+    });
     return { path: outputPath, bvid, cid, lang };
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
