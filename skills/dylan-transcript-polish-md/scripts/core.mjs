@@ -247,7 +247,7 @@ export async function processMarkdownFile({
  * Read only the first N bytes of a file — avoids reading the entire file
  * just for marker detection.
  */
-export async function readFileHeader(filePath, maxBytes = 512) {
+export async function readFileHeader(filePath, maxBytes = 1024) {
   try {
     const fd = await fs.open(filePath, 'r');
     try {
