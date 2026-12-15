@@ -1,5 +1,5 @@
 # 初始化记录
-- Workflow Version: 1.0.0
+- Workflow Version: 2.0.0
 - 初始化状态：DISCOVERING
 ## 1. 项目标识与初始化阶段
 {{项目名称、类型、目录、状态}}

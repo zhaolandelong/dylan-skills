@@ -20,10 +20,11 @@
 ## 项目文档
 - [Agent 入口](AGENTS.md)
 - [产品](docs/PRODUCT.md)
+- [需求池](docs/REQUIREMENTS.md)
 - [架构](docs/ARCHITECTURE.md)
 - [规范](docs/CONVENTIONS.md)
 - [工作流](docs/WORKFLOW.md)
-- [任务](docs/TASKS.md)
+- [任务看板](docs/TASKS.md)
 - [状态](docs/STATUS.md)
 ## 许可证
 {{用户指定或 TBD，不擅自选择}}

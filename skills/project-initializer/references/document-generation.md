@@ -11,10 +11,16 @@
 | CONVENTIONS.md | docs/CONVENTIONS.md | 按技术栈填充 |
 | TASKS.md | docs/TASKS.md | 按近期计划填充 |
 | STATUS.md | docs/STATUS.md | 真实工作快照 |
+| REQUIREMENTS.md | docs/REQUIREMENTS.md | 需求池；初始化时可为空 |
+| TASK.md | docs/tasks/TASK-xxx.md | 当前阶段任务详情，按任务创建 |
+| REQUIREMENT.md | docs/requirements/REQ-xxx.md | 需求讨论/确认详情，按需创建 |
+
 | INITIALIZATION.md | docs/INITIALIZATION.md | 初始化过程记录，完成后归档至 docs/archive/INITIALIZATION.md |
 | CHANGELOG.md | docs/CHANGELOG.md | 有发布需求才创建 |
 | ADR.md | docs/decisions/ADR-xxx-title.md | 重要决定才创建 |
 | SPEC.md | docs/specs/SPEC-xxx-title.md | 复杂功能才创建 |
+
+以上核心路径共九份长期文档；TASK.md、REQUIREMENT.md 是按需创建的记录模板，不计入长期文档数。
 
 先核对所有目标路径，若存在非本次初始化文件则停止写入并报告，不覆盖。恢复时保留已写入内容并检查与基线一致；临时 AGENTS 仅在正式交接时替换。生成过程可分批，但必须记录实际进度。禁止将模板中的示例当需求；替换全部 `{{...}}` 占位符，未知信息明确 TBD、未实现、未验证或不适用。保留核心章节，条件性章节按项目增删。正式规则不允许引用 Skill、外部模板或安装路径；所有日常需用的规范应在项目内。长期文档需遵循 WORKFLOW 的信息归属与更新矩阵。
 

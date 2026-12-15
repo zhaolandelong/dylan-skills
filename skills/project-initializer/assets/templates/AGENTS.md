@@ -1,6 +1,6 @@
 # AGENTS.md
 
-- Workflow Version: 1.0.0
+- Workflow Version: 2.0.0
 - 项目：{{PROJECT_NAME}}
 - 类型：{{PROJECT_TYPE}}
 
@@ -19,6 +19,7 @@
 | 文档 | 读取条件及职责 |
 |---|---|
 | [产品](docs/PRODUCT.md) | 涉及目标、需求、业务规则 |
+| [需求池](docs/REQUIREMENTS.md) | 新需求登记、状态与需求详情索引 |
 | [架构](docs/ARCHITECTURE.md) | 涉及技术设计或代码修改 |
 | [规范](docs/CONVENTIONS.md) | 修改代码前 |
 | [说明](README.md) | 运行、配置、使用 |

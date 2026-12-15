@@ -3,7 +3,7 @@ name: project-initializer
 description: >-
   从零初始化软件项目的独立 AI Agent 工作体系，将口语化、碎片化项目描述转化为需求、架构、开发规范、任务和可独立运行的工作流文档。用于新项目启动、恢复未完成的初始化及初始化验收；不用于日常编码、老项目改造或工作流升级。Initialize greenfield projects from unstructured requirements and generate self-contained project instructions.
 metadata:
-  version: '1.0.0'
+  version: '2.0.0'
 ---
 # Project Initializer
 
@@ -14,7 +14,7 @@ metadata:
 1. 确定项目根目录；只读检查现有文件（含隐藏文件，但不读取密钥内容）。读取 [初始化流程](references/initialization-workflow.md)，按其分类决定开始、恢复、停止或报告已初始化。不得覆盖不属于本次初始化的文件，不跟随指向项目外的符号链接。
 2. 读取 [需求分析](references/requirement-analysis.md) 和 [决策规则](references/decision-policy.md)。从用户描述与资料提取信息，标记未知与推断，提出关键问题。必要时先建立 `docs/INITIALIZATION.md`（模板见 `assets/templates/INITIALIZATION.md`）以及临时 `AGENTS.md`，确保可恢复。每轮保存关键结论，等待用户回复时停止推进。
 3. 按初始化就绪标准检查，向用户展示项目基线、范围、技术方向、风险、待定项与近期任务，取得明确确认。用户委托技术选型不等于确认整个基线。发现实质性不合理方案必须指出并讨论，未经明确解决不实施。
-4. 读取 [文档生成规则](references/document-generation.md)，依照 `assets/templates/` 创建八个长期文档。`AGENTS.md` 和 `WORKFLOW.md` 为完整规范，直接复制，仅替换明确占位符；其余按模板填充，不编造事实。按需创建 ADR、SPEC、CHANGELOG。
+4. 读取 [文档生成规则](references/document-generation.md)，依照 `assets/templates/` 创建九个长期文档。`AGENTS.md` 和 `WORKFLOW.md` 为完整规范，直接复制，仅替换明确占位符；其余按模板填充，不编造事实。按需创建 ADR、SPEC、CHANGELOG。
 5. 读取 [初始化验收](references/initialization-validation.md)，进行人工语义检查和可选脚本检查。失败则修复授权范围内的问题，保留进度，不宣称完成。成功后迁移待定项，归档初始化记录，更新 STATUS 与正式 AGENTS。仅报告真实结果；停止，等待后续开发指令（后续由项目文档指导）。
 
 ## 强制原则
